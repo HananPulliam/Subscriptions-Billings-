@@ -3,138 +3,175 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Subscriptions &amp; Billing</title>
-  <style>
-    :root {
-      --bg: #f7f8fa;
-      --surface: #ffffff;
-      --text: #1d2330;
-      --muted: #5b6475;
-      --accent: #3157d5;
-      --accent-dark: #2443ab;
-      --border: #e3e6ec;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-    .container { width: min(1100px, 92%); margin: 0 auto; }
-
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    header .container {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 1rem 0;
-    }
-    .logo { font-weight: 700; font-size: 1.2rem; color: var(--accent); text-decoration: none; }
-    nav a {
-      color: var(--muted);
-      text-decoration: none;
-      margin-left: 1.5rem;
-      font-weight: 500;
-    }
-    nav a:hover { color: var(--text); }
-
-    main { flex: 1; }
-
-    .hero { padding: 5rem 0 4rem; text-align: center; }
-    .hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.2; margin-bottom: 1rem; }
-    .hero p { color: var(--muted); font-size: 1.15rem; max-width: 600px; margin: 0 auto 2rem; }
-    .btn {
-      display: inline-block;
-      background: var(--accent);
-      color: #fff;
-      padding: 0.8rem 1.6rem;
-      border-radius: 8px;
-      text-decoration: none;
-      font-weight: 600;
-    }
-    .btn:hover { background: var(--accent-dark); }
-
-    .features {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.5rem;
-      padding-bottom: 5rem;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.75rem;
-    }
-    .card h2 { font-size: 1.15rem; margin-bottom: 0.5rem; }
-    .card p { color: var(--muted); }
-
-    footer {
-      background: var(--text);
-      color: #c9cfdb;
-      padding: 1.5rem 0;
-      text-align: center;
-      font-size: 0.95rem;
-    }
-    footer strong { color: #fff; }
-
-    @media (max-width: 600px) {
-      nav a { margin-left: 1rem; }
-    }
-  </style>
+  <title>Student billing tracker</title>
+  <meta name="claude:search" content="A bill and subscription tracker for students. Add bills like tuition, parking tickets, phone plans and iCloud storage, see upcoming charges on a metro-line timeline, mark bills paid, cancel subscriptions and get suggestions for cheaper student plans. Clean white layout with bold transit-map colours.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <div class="container">
-      <a href="#" class="logo">Subscriptions &amp; Billing</a>
-      <nav>
-        <a href="#">Home</a>
-        <a href="#features">Features</a>
-        <a href="#">Contact</a>
-      </nav>
-    </div>
+  <header class="top">
+    <a href="#" class="brand"><span class="roundel" aria-hidden="true"></span>Student billing tracker</a>
+    <nav aria-label="Sections">
+      <a href="#upcoming">Upcoming</a>
+      <a href="#tracker">Subscriptions &amp; bills</a>
+      <a href="#ideas">Suggestions</a>
+      <a href="#data">Your data</a>
+    </nav>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="container">
-        <h1>Manage subscriptions and billing in one place</h1>
-        <p>Track plans, send invoices, and keep an eye on recurring revenue without the spreadsheets.</p>
-        <a href="#features" class="btn">Get started</a>
+    <section class="band hero">
+      <div class="hero-text">
+        <h1 id="headline">Your bills at a glance</h1>
+        <p id="subline" class="lead"></p>
+        <div class="hero-actions">
+          <button class="btn" data-act="add" data-kind="sub">Add subscription</button>
+          <button class="btn ghost" data-act="add" data-kind="bill">Add bill</button>
+        </div>
+        <p id="sampleNote" class="note" hidden>You're looking at sample data. <button class="link" data-act="clear">Clear it and start fresh</button></p>
+      </div>
+      <dl class="stats" id="stats"></dl>
+    </section>
+
+    <section class="band split">
+      <div id="upcoming" class="panel">
+        <div class="panel-head">
+          <h2>Upcoming charges</h2>
+          <div class="seg" role="group" aria-label="Time range">
+            <button data-range="14">14 days</button>
+            <button data-range="30">30 days</button>
+            <button data-range="60">60 days</button>
+          </div>
+        </div>
+        <ol class="line" id="line"></ol>
+      </div>
+      <div id="ideas" class="panel">
+        <div class="panel-head">
+          <h2>Suggestions</h2>
+          <span id="saveTotal" class="save"></span>
+        </div>
+        <div id="recs" class="recs"></div>
       </div>
     </section>
 
-    <section id="features" class="container features">
-      <div class="card">
-        <h2>Plans</h2>
-        <p>Create monthly or annual plans and change pricing whenever you need to.</p>
+    <section id="tracker" class="band">
+      <div class="panel-head">
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-subs" data-tab="subs">Subscriptions</button>
+          <button role="tab" id="tab-bills" data-tab="bills">Bills</button>
+          <button role="tab" id="tab-hist" data-tab="hist">Payment history</button>
+        </div>
+        <div class="filters">
+          <label class="sr" for="q">Search</label>
+          <input id="q" type="search" placeholder="Search by name or category">
+          <label class="sr" for="show">Show</label>
+          <select id="show">
+            <option value="open">Active and unpaid</option>
+            <option value="all">Everything</option>
+            <option value="closed">Cancelled and paid</option>
+          </select>
+        </div>
       </div>
-      <div class="card">
-        <h2>Invoices</h2>
-        <p>Generate invoices on each billing cycle and see which ones are paid.</p>
+      <div id="tabBody"></div>
+    </section>
+
+    <section id="data" class="band data">
+      <h2>Your data</h2>
+      <p>Everything is saved in this browser only. Nothing is sent anywhere. Copy a backup to move it to another device, then paste it there and import.</p>
+      <label for="io">Backup</label>
+      <textarea id="io" rows="5" spellcheck="false" placeholder="Paste a backup here, then press Import"></textarea>
+      <div class="row">
+        <button class="btn ghost" data-act="copy">Copy backup</button>
+        <button class="btn ghost" data-act="import">Import</button>
+        <button class="btn ghost" data-act="sample">Load sample data</button>
+        <button class="btn ghost danger" data-act="clear">Delete everything</button>
       </div>
-      <div class="card">
-        <h2>Customers</h2>
-        <p>See every subscriber, what they're on, and when they renew.</p>
-      </div>
+      <p id="ioMsg" class="note" role="status"></p>
     </section>
   </main>
 
   <footer>
-    <div class="container">
-      &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
-    </div>
+    &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
   </footer>
 
-  <script>
-    document.getElementById("year").textContent = new Date().getFullYear();
-  </script>
+  <dialog id="itemDlg" aria-labelledby="itemTitle">
+    <form id="itemForm" method="dialog">
+      <h2 id="itemTitle">Add subscription</h2>
+      <fieldset class="kind">
+        <legend class="sr">Type</legend>
+        <label><input type="radio" name="kind" value="sub"> Subscription</label>
+        <label><input type="radio" name="kind" value="bill"> Bill</label>
+      </fieldset>
+      <div class="grid">
+        <label class="wide">Start from a common one
+          <select id="preset"></select>
+        </label>
+        <label class="wide">Name
+          <input name="name" required maxlength="80" autocomplete="off">
+        </label>
+        <label>Amount ($)
+          <input name="amount" type="number" min="0" step="0.01" required inputmode="decimal">
+        </label>
+        <label>How often
+          <select name="cycle"></select>
+        </label>
+        <label><span id="nextLabel">Next charge</span>
+          <input name="next" type="date" required>
+        </label>
+        <label>Category
+          <select name="category"></select>
+        </label>
+        <label class="wide">Account or cancellation page (optional)
+          <input name="url" type="url" placeholder="https://">
+        </label>
+        <label class="wide">Notes (optional)
+          <input name="notes" maxlength="160">
+        </label>
+      </div>
+      <details id="extra">
+        <summary>Details for better suggestions</summary>
+        <div class="grid">
+          <label>Last time I used it
+            <input name="lastUsed" type="date">
+          </label>
+          <label class="chk"><input name="student" type="checkbox"> Already a student plan</label>
+          <label>Storage used (GB)
+            <input name="usedGB" type="number" min="0" step="1">
+          </label>
+          <label>Plan size (GB)
+            <input name="planGB" type="number" min="0" step="1">
+          </label>
+        </div>
+      </details>
+      <p id="formErr" class="err" role="alert"></p>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-act="close">Close</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cancelDlg" aria-labelledby="cancelTitle">
+    <form id="cancelForm" method="dialog">
+      <h2 id="cancelTitle">Cancel subscription</h2>
+      <p id="cancelInfo"></p>
+      <fieldset class="opts">
+        <legend>When should it stop?</legend>
+        <label><input type="radio" name="when" value="end" checked> <span id="cancelEndLabel">At the end of this billing period</span></label>
+        <label><input type="radio" name="when" value="now"> Right away</label>
+      </fieldset>
+      <div class="provider" id="cancelProvider"></div>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-act="close">Keep it</button>
+        <button type="submit" class="btn danger-solid">Cancel subscription</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="undo" class="link">Undo</button></div>
+
+  <script src="app.js"></script>
 </body>
 </html>
