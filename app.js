@@ -76,7 +76,7 @@
 
   const norm = raw => {
     const it = {
-      id: raw.id || uid(),
+      id: /^[\w-]{1,40}$/.test(String(raw.id ?? '')) ? String(raw.id) : uid(),
       kind: raw.kind === 'bill' ? 'bill' : 'sub',
       name: String(raw.name || 'Untitled').slice(0, 80),
       category: CATS.includes(raw.category) ? raw.category : 'Other',
@@ -92,12 +92,12 @@
       status: raw.status,
       endsOn: raw.endsOn || '',
       cancelledOn: raw.cancelledOn || '',
-      history: Array.isArray(raw.history) ? raw.history.filter(h => h && h.date).map(h => ({ date: String(h.date), amount: Number(h.amount) || 0, auto: !!h.auto })) : []
+      history: Array.isArray(raw.history) ? raw.history.filter(h => h && h.date).map(h => ({ date: String(h.date), amount: Number(h.amount) || 0, auto: !!h.auto, ...(/^\d{4}-\d{2}-\d{2}$/.test(h.from || '') ? { from: h.from } : {}) })) : []
     };
     if (it.kind === 'sub' && it.cycle === 'once') it.cycle = 'monthly';
     if (it.kind === 'sub' && !['active', 'cancelled'].includes(it.status)) it.status = 'active';
     if (it.kind === 'bill' && !['due', 'paid'].includes(it.status)) it.status = 'due';
-    it.anchor = Number(raw.anchor) || parse(it.next).getDate();
+    it.anchor = Math.min(31, Math.max(1, Math.round(Number(raw.anchor)) || parse(it.next).getDate()));
     return it;
   };
 
@@ -229,7 +229,7 @@
   const render = () => {
     const t = today();
     const next30 = upcoming(30);
-    const due30 = next30.reduce((s, o) => s + o.it.amount, 0);
+    const due30 = next30.filter(o => !o.over).reduce((s, o) => s + o.it.amount, 0);
     const overdue = S.items.filter(i => i.kind === 'bill' && i.status === 'due' && parse(i.next) < t);
     const overAmt = overdue.reduce((s, i) => s + i.amount, 0);
     const active = S.items.filter(i => i.kind === 'sub' && i.status === 'active');
@@ -312,7 +312,7 @@
             ${td('Amount', money(it.amount), 'num')}
             ${td('Next charge', on ? `<span class="nowrap">${esc(fmt(parse(it.next), { month: 'short', day: 'numeric', year: 'numeric' }))}</span>` : '—')}
             ${td('Status', status)}
-            ${td('Actions', `<div class="acts">${on ? `<button class="btn sm ghost danger" data-act="cancel" data-id="${it.id}">Cancel</button>` : `<button class="btn sm ghost" data-act="reactivate" data-id="${it.id}">Reactivate</button>`}<button class="btn sm ghost" data-act="edit" data-id="${it.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${it.id}" aria-label="Delete ${esc(it.name)}">Delete</button></div>`, 'num')}
+            ${td('Actions', `<div class="acts">${on ? `<button class="btn sm ghost danger" data-act="cancel" data-id="${esc(it.id)}">Cancel</button>` : `<button class="btn sm ghost" data-act="reactivate" data-id="${esc(it.id)}">Reactivate</button>`}<button class="btn sm ghost" data-act="edit" data-id="${esc(it.id)}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${esc(it.id)}" aria-label="Delete ${esc(it.name)}">Delete</button></div>`, 'num')}
           </tr>`;
         }).join('')}
         <tr class="tfoot"><td data-l="">Active total</td><td></td>${td('Per month', money(mo), 'num')}<td></td><td></td><td></td></tr>
@@ -327,13 +327,14 @@
           const d = daysBetween(t, parse(it.next));
           const status = !due ? '<span class="pill ok">Paid</span>' : d < 0 ? `<span class="pill late">${-d}d overdue</span>` : `<span class="pill due">${d === 0 ? 'Due today' : `Due in ${d}d`}</span>`;
           const last = it.history[it.history.length - 1];
+          const canUnpay = !due || (last && last.from);
           return `<tr class="${due ? '' : 'dim'}">
             ${td('Name', `<strong>${esc(it.name)}</strong><small>${esc(it.category)}${it.notes ? ' · ' + esc(it.notes) : ''}</small>`)}
             ${td('Repeats', esc(CYCLES[it.cycle].label))}
             ${td('Amount', money(it.amount), 'num')}
             ${td('Due', due ? `<span class="nowrap">${esc(fmt(parse(it.next), { month: 'short', day: 'numeric', year: 'numeric' }))}</span>` : last ? `Paid ${esc(fmt(parse(last.date)))}` : '—')}
             ${td('Status', status)}
-            ${td('Actions', `<div class="acts">${due ? `<button class="btn sm" data-act="pay" data-id="${it.id}">Mark paid</button>` : `<button class="btn sm ghost" data-act="unpay" data-id="${it.id}">Mark unpaid</button>`}<button class="btn sm ghost" data-act="edit" data-id="${it.id}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${it.id}" aria-label="Delete ${esc(it.name)}">Delete</button></div>`, 'num')}
+            ${td('Actions', `<div class="acts">${due ? `<button class="btn sm" data-act="pay" data-id="${esc(it.id)}">Mark paid</button>` : ''}${canUnpay ? `<button class="btn sm ghost" data-act="unpay" data-id="${esc(it.id)}"${due ? ` aria-label="Undo last payment of ${esc(it.name)}"` : ''}>${due ? 'Undo payment' : 'Mark unpaid'}</button>` : ''}<button class="btn sm ghost" data-act="edit" data-id="${esc(it.id)}">Edit</button><button class="btn sm ghost" data-act="del" data-id="${esc(it.id)}" aria-label="Delete ${esc(it.name)}">Delete</button></div>`, 'num')}
           </tr>`;
         }).join('')}
         <tr class="tfoot"><td data-l="">Unpaid total</td><td></td>${td('Unpaid', money(dueSum), 'num')}<td></td><td></td><td></td></tr>
@@ -488,15 +489,15 @@
       case 'pay':
         if (!it) break;
         snapshot();
-        it.history.push({ date: ymd(today()), amount: it.amount });
-        if (it.cycle === 'once') it.status = 'paid';
-        else { it.next = ymd(step(parse(it.next), it)); it.status = 'due'; }
+        if (it.cycle === 'once') { it.history.push({ date: ymd(today()), amount: it.amount }); it.status = 'paid'; }
+        else { it.history.push({ date: ymd(today()), amount: it.amount, from: it.next }); it.next = ymd(step(parse(it.next), it)); it.status = 'due'; }
         S.sample = false;
         commit(`Marked ${it.name} paid`); break;
       case 'unpay':
         if (!it) break;
-        snapshot(); it.status = 'due';
-        it.history.pop();
+        snapshot();
+        { const h = it.history.pop(); if (h && h.from) it.next = h.from; }
+        it.status = 'due';
         commit(`${it.name} is unpaid again`); break;
       case 'apply':
         if (!it) break;
