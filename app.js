@@ -275,6 +275,19 @@
       </article>`).join('') + '<p class="fine">Student prices are approximate US prices. Check the provider\'s site, and change your plan there too: buttons here only update this tracker.</p>'
       : '<p class="empty">No suggestions right now. Add “last used” dates and storage use to your subscriptions for more.</p>';
 
+    // home page tile summaries
+    const openBills = S.items.filter(i => i.kind === 'bill' && i.status === 'due');
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    $('#sum-upcoming').textContent = next30.length
+      ? `${plural(next30.length, 'charge')} in the next 30 days${overdue.length ? `, ${overdue.length} overdue` : ''}.`
+      : 'Nothing due in the next 30 days.';
+    $('#sum-bills').textContent = S.items.length
+      ? `${plural(active.length, 'active subscription')} and ${plural(openBills.length, 'unpaid bill')}.`
+      : 'Add your first subscription or bill.';
+    $('#sum-suggestions').textContent = list.length
+      ? `${plural(list.length, 'idea')}${yearly ? `, save up to ${money(yearly)} a year` : ''}.`
+      : 'No suggestions right now.';
+
     renderTab();
   };
 
@@ -541,10 +554,32 @@
   ['input', 'change'].forEach(ev => { $('#q').addEventListener(ev, renderTab); });
   $('#show').addEventListener('change', renderTab);
 
+  // ---------- pages ----------
+  const VIEWS = { home: 'Student billing tracker', upcoming: 'Upcoming charges', bills: 'Subscriptions & bills', suggestions: 'Suggestions', data: 'Your data' };
+  const OLD = { upcoming: 'upcoming', tracker: 'bills', ideas: 'suggestions', data: 'data' };
+  let shown = null;
+  const route = () => {
+    const h = location.hash.replace(/^#\/?/, '');
+    const name = VIEWS[h] ? h : OLD[h] || 'home';
+    document.querySelectorAll('[data-view]').forEach(v => { v.hidden = v.dataset.view !== name; });
+    document.querySelectorAll('[data-nav]').forEach(a => {
+      if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    document.title = name === 'home' ? VIEWS.home : `${VIEWS[name]} · ${VIEWS.home}`;
+    if (shown !== null && shown !== name) {
+      window.scrollTo(0, 0);
+      const h1 = document.querySelector(`[data-view="${name}"] h1`);
+      if (h1) h1.focus({ preventScroll: true });
+    }
+    shown = name;
+  };
+  window.addEventListener('hashchange', route);
+
   // ---------- start ----------
   $('#year').textContent = new Date().getFullYear();
   load();
   rollForward();
   save();
   render();
+  route();
 }
