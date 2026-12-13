@@ -150,7 +150,7 @@
 
   // ---------- state ----------
   let S = { items: [], sample: false };
-  let range = 30, tab = 'subs', undoSnap = null, toastTimer = 0, editing = null, cancelling = null;
+  let range = 30, trend = 30, tab = 'subs', undoSnap = null, toastTimer = 0, editing = null, cancelling = null;
 
   const norm = raw => {
     const it = {
@@ -181,7 +181,7 @@
 
   const sampleItems = () => {
     const t = today(), d = n => ymd(addDays(t, n));
-    return [
+    const items = [
       { kind: 'sub', name: 'iCloud+ 200 GB', category: 'Storage', amount: 2.99, cycle: 'monthly', next: d(4), url: APPLE, usedGB: 31, planGB: 200 },
       { kind: 'sub', name: 'Spotify Premium', category: 'Music', amount: 11.99, cycle: 'monthly', next: d(9), url: 'https://www.spotify.com/account/subscription/', lastUsed: d(-1) },
       { kind: 'sub', name: 'Apple Music', category: 'Music', amount: 10.99, cycle: 'monthly', next: d(17), url: APPLE, lastUsed: d(-48) },
@@ -194,6 +194,19 @@
       { kind: 'bill', name: 'Meal plan', category: 'Food', amount: 1500, cycle: 'semester', next: d(35) },
       { kind: 'bill', name: 'Chemistry textbook', category: 'School', amount: 128.5, cycle: 'once', next: d(2) }
     ].map(norm);
+    // A year of past payments, so Spending trends has something to show.
+    for (const it of items) {
+      if (it.cycle !== 'monthly' || it.history.length) continue;
+      for (let k = 12; k >= 1; k--) {
+        const when = addMonths(parse(it.next), -k);
+        if (when < t && when >= addDays(t, -365)) it.history.push({ date: ymd(when), amount: it.amount, ...(it.kind === 'sub' ? { auto: true } : {}) });
+      }
+    }
+    const extra = { 'Spring tuition installment': [[-160, 2450]], 'Meal plan': [[-150, 1500]] };
+    for (const it of items) for (const [n, amt] of extra[it.name] || []) it.history.push({ date: d(n), amount: amt });
+    items.push(norm({ kind: 'bill', name: 'Fall textbooks', category: 'School', amount: 214.75, cycle: 'once', next: d(-120), status: 'paid', history: [{ date: d(-121), amount: 214.75 }] }));
+    items.push(norm({ kind: 'bill', name: 'Lab fee', category: 'School', amount: 60, cycle: 'once', next: d(-9), status: 'paid', history: [{ date: d(-10), amount: 60 }] }));
+    return items;
   };
 
   const load = () => {
@@ -303,6 +316,71 @@
     return [...best.values()].reduce((s, v) => s + v, 0);
   };
 
+  // ---------- spending trends ----------
+  const payments = () => S.items.flatMap(it => it.history.map(h => ({ it, date: parse(h.date), amount: +h.amount || 0 })));
+  const spentIn = (from, to) => payments().filter(p => p.date >= from && p.date <= to);
+  const niceMax = v => { if (v <= 0) return 10; const e = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * e).find(m => m >= v); };
+  const short = n => n >= 1000 ? '$' + (n / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : '$' + Math.round(n);
+
+  const yearStart = t => new Date(t.getFullYear(), t.getMonth() - 11, 1);
+
+  const renderTrends = () => {
+    if (!$('#trendChart')) return;
+    document.querySelectorAll('[data-trend]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.trend === trend)));
+    const t = today();
+    const year = trend === 365;
+    const from = year ? yearStart(t) : addDays(t, -trend + 1);
+    const list = spentIn(from, t);
+    const total = list.reduce((s, p) => s + p.amount, 0);
+    const subs = list.filter(p => p.it.kind === 'sub').reduce((s, p) => s + p.amount, 0);
+    const prevFrom = year ? new Date(from.getFullYear() - 1, from.getMonth(), 1) : addDays(from, -trend);
+    const prev = spentIn(prevFrom, addDays(from, -1)).reduce((s, p) => s + p.amount, 0);
+    const label = year ? 'the last 12 months' : `the last ${trend} days`;
+    const diff = total - prev;
+    // Only compare when your records go back far enough to cover the period before.
+    const first = payments().reduce((m, p) => p.date < m ? p.date : m, t);
+    const cmp = !prev || first > prevFrom ? '' : Math.abs(diff) < 0.005 ? ' That is the same as the period before.' : ` That is ${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than the ${year ? '12 months' : `${trend} days`} before.`;
+    $('#trendSummary').innerHTML = total
+      ? `<strong>${money(total)}</strong> spent in ${label}: ${money(subs)} on subscriptions and ${money(total - subs)} on bills.${cmp}`
+      : `Nothing spent in ${label} yet. Payments show up here when you mark a bill paid or a subscription renews.`;
+
+    // one bucket per day, or per month for the year view
+    const buckets = [];
+    if (year) for (let i = 0; i < 12; i++) { const s0 = new Date(from.getFullYear(), from.getMonth() + i, 1); buckets.push({ from: s0, to: new Date(s0.getFullYear(), s0.getMonth() + 1, 0), name: fmt(s0, { month: 'long', year: 'numeric' }), tick: fmt(s0, { month: 'short' }) }); }
+    else for (let i = 0; i < trend; i++) { const d0 = addDays(from, i); buckets.push({ from: d0, to: d0, name: fmt(d0, { weekday: 'short', month: 'short', day: 'numeric' }), tick: fmt(d0) }); }
+    for (const b of buckets) b.sum = list.filter(p => p.date >= b.from && p.date <= b.to).reduce((s, p) => s + p.amount, 0);
+    const max = niceMax(Math.max(...buckets.map(b => b.sum)));
+    const every = year ? 1 : trend <= 14 ? 2 : 5;
+    $('#trendChart').innerHTML = `
+      <div class="grid-y" aria-hidden="true">${[1, 0.5, 0].map(f => `<span style="bottom:${f * 100}%">${short(max * f)}</span>`).join('')}</div>
+      <ol class="bars" aria-label="Spending ${year ? 'by month' : 'by day'} for ${label}">
+        ${buckets.map((b, i) => `<li class="col" tabindex="0" data-tip="${esc(b.name)}: ${money(b.sum)}" aria-label="${esc(b.name)}: ${money(b.sum)}">
+          <span class="bar" style="height:${(b.sum / max) * 100}%"></span>
+          <span class="tick${(buckets.length - 1 - i) % every ? ' hide' : ''}" aria-hidden="true">${esc(b.tick)}</span></li>`).join('')}
+      </ol>
+      <div class="tip" id="tip" hidden></div>`;
+
+    // categories
+    const cats = new Map();
+    for (const p of list) cats.set(p.it.category, (cats.get(p.it.category) || 0) + p.amount);
+    const rows = [...cats].sort((a, b) => b[1] - a[1]);
+    const top = rows.length ? rows[0][1] : 1;
+    $('#trendCats').innerHTML = rows.length ? `<ul class="hbars">${rows.map(([c, v]) => `<li><span class="hb-name">${esc(c)}</span><span class="hb-track"><span class="hb-bar" style="width:${(v / top) * 100}%"></span></span><span class="hb-val">${money(v)} <small>${Math.round((v / total) * 100)}%</small></span></li>`).join('')}</ul>` : '<p class="empty">No spending in this range.</p>';
+
+    $('#trendTable').innerHTML = `<table class="tbl"><thead><tr><th>${year ? 'Month' : 'Day'}</th><th class="num">Spent</th></tr></thead><tbody>${buckets.map(b => `<tr><td>${esc(b.name)}</td><td class="num">${money(b.sum)}</td></tr>`).join('')}<tr class="tfoot"><td>Total</td><td class="num">${money(total)}</td></tr></tbody></table>`;
+  };
+
+  // chart tooltip, for mouse and keyboard
+  const showTip = col => {
+    const tip = $('#tip'); if (!tip) return;
+    tip.textContent = col.dataset.tip; tip.hidden = false;
+    const box = $('#trendChart').getBoundingClientRect(), r = col.getBoundingClientRect();
+    tip.style.left = Math.min(Math.max(r.left - box.left + r.width / 2, 70), box.width - 70) + 'px';
+  };
+  const hideTip = () => { const tip = $('#tip'); if (tip) tip.hidden = true; };
+  document.addEventListener('pointerover', e => { const c = e.target.closest?.('.col'); if (c) showTip(c); else if (!e.target.closest?.('.chart')) hideTip(); });
+  document.addEventListener('focusin', e => { const c = e.target.closest?.('.col'); if (c) showTip(c); else hideTip(); });
+
   // ---------- rendering ----------
   const render = () => {
     const t = today();
@@ -317,28 +395,7 @@
 
     const page = document.body.dataset.page;
     const openBills = S.items.filter(i => i.kind === 'bill' && i.status === 'due');
-    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
     const statList = (sel, stats) => { const el = $(sel); if (el) el.innerHTML = stats.map(s => `<div class="${s.c || ''}"><dt>${s.l}</dt><dd>${s.v}</dd>${s.d ? `<small>${esc(s.d)}</small>` : ''}</div>`).join(''); };
-
-    if ($('#headline')) {
-      $('#headline').textContent = S.items.length ? `${money(due30)} due in the next 30 days` : 'Nothing tracked yet';
-      $('#subline').textContent = S.items.length
-        ? [overdue.length ? `${plural(overdue.length, 'bill')} overdue` : 'Nothing overdue', `${plural(active.length, 'subscription')} costing ${money(subMo)} a month`].join(' · ')
-        : 'Add a bill or subscription to see your totals here, or load sample data on the Your data page.';
-    }
-    if ($('#sampleNote')) $('#sampleNote').hidden = !S.sample;
-    statList('#stats', [
-      { l: 'Due in 30 days', v: money(due30) },
-      { l: 'Overdue', v: money(overAmt), c: overAmt ? 'over' : '' },
-      { l: 'Subscriptions per month', v: money(subMo) },
-      { l: 'Possible savings per year', v: money(yearly), c: yearly ? 'good' : '' }
-    ]);
-
-    // home page category summaries
-    const sum = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-    sum('#sum-upcoming', next30.length ? `Now: ${plural(next30.length, 'charge')} in the next 30 days${overdue.length ? `, ${overdue.length} overdue` : ''}.` : 'Now: nothing due in the next 30 days.');
-    sum('#sum-bills', S.items.length ? `Now: ${plural(active.length, 'active subscription')} and ${plural(openBills.length, 'unpaid bill')}.` : 'Now: nothing added yet.');
-    sum('#sum-suggestions', list.length ? `Now: ${plural(list.length, 'idea')}${yearly ? `, save up to ${money(yearly)} a year` : ''}.` : 'Now: no suggestions yet.');
 
     // stats at the top of each category page
     if (page === 'upcoming') {
@@ -364,6 +421,15 @@
         { l: 'Possible savings per year', v: money(yearly), c: yearly ? 'good' : '' },
         { l: 'Per month', v: money(yearly / 12), c: yearly ? 'good' : '' }
       ]);
+    } else if (page === 'trends') {
+      const spent = days => spentIn(addDays(t, -days + 1), t).reduce((s, p) => s + p.amount, 0);
+      const yr = spentIn(yearStart(t), t).reduce((s, p) => s + p.amount, 0);
+      statList('#pageStats', [
+        { l: 'Last 14 days', v: money(spent(14)) },
+        { l: 'Last 30 days', v: money(spent(30)) },
+        { l: 'Last 12 months', v: money(yr) },
+        { l: 'Average per month', v: money(yr / 12) }
+      ]);
     } else if (page === 'data') {
       statList('#pageStats', [
         { l: 'Items tracked', v: S.items.length },
@@ -372,6 +438,8 @@
         { l: 'Payments recorded', v: S.items.reduce((s, i) => s + i.history.length, 0) }
       ]);
     }
+
+    renderTrends();
 
     // metro line
     if ($('#line')) {
@@ -598,9 +666,10 @@
   // ---------- actions ----------
   const byId = id => S.items.find(i => i.id === id);
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-act],[data-range],[data-tab]');
+    const b = e.target.closest('[data-act],[data-range],[data-trend],[data-tab]');
     if (!b) return;
     if (b.dataset.range) { range = +b.dataset.range; render(); return; }
+    if (b.dataset.trend) { trend = +b.dataset.trend; renderTrends(); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; renderTab(); return; }
     const it = byId(b.dataset.id);
     switch (b.dataset.act) {
