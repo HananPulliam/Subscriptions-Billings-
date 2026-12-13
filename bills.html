@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subscriptions &amp; bills · Student billing tracker</title>
+  <meta name="description" content="All your subscriptions and bills, with payment history.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="bills">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a href="index.html" class="brand"><span class="roundel" aria-hidden="true"></span>Student billing tracker</a>
+    <nav aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="upcoming.html">Upcoming</a>
+      <a href="bills.html" aria-current="page">Subscriptions &amp; bills</a>
+      <a href="suggestions.html">Suggestions</a>
+      <a href="data.html">Your data</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="band page-head" style="--c:var(--amber)">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Subscriptions &amp; bills</span></nav>
+      <p class="eyebrow">Category</p>
+      <h1>Subscriptions &amp; bills</h1>
+      <p class="lead">The full list of what you pay. Subscriptions renew on their own until you cancel them. Bills are things you pay yourself, like tuition, rent or a parking ticket.</p>
+      <dl class="stats strip" id="pageStats"></dl>
+    </section>
+
+    <section id="tracker" class="band">
+      <div class="panel-head">
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-subs" data-tab="subs">Subscriptions</button>
+          <button role="tab" id="tab-bills" data-tab="bills">Bills</button>
+          <button role="tab" id="tab-hist" data-tab="hist">Payment history</button>
+        </div>
+        <div class="row">
+          <button class="btn sm" data-act="add" data-kind="sub">Add subscription</button>
+          <button class="btn sm ghost" data-act="add" data-kind="bill">Add bill</button>
+        </div>
+      </div>
+      <div class="filters">
+        <label class="sr" for="q">Search</label>
+        <input id="q" type="search" placeholder="Search by name or category">
+        <label class="sr" for="show">Show</label>
+        <select id="show">
+          <option value="open">Active and unpaid</option>
+          <option value="all">Everything</option>
+          <option value="closed">Cancelled and paid</option>
+        </select>
+      </div>
+      <div id="tabBody"></div>
+    </section>
+
+    <section class="band about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">How subscriptions and bills work here</h2>
+      <ul class="info">
+          <li><h3>Cancelling a subscription</h3><p>Choose to stop it right away or at the end of the billing period. This stops tracking it here. To stop the charge itself, cancel with the provider too; add its account page and you get a direct link.</p></li>
+          <li><h3>Marking a bill paid</h3><p>A one-time bill moves to paid. A repeating bill, like rent, moves on to its next due date and the payment is saved in your history.</p></li>
+          <li><h3>Made a mistake?</h3><p>Every change shows an Undo button for a few seconds, and you can mark a bill unpaid again.</p></li>
+      </ul>
+    </section>
+
+    <section class="band more" aria-labelledby="moreTitle">
+      <h2 id="moreTitle">Other categories</h2>
+      <ul class="tiles">
+          <li><a class="tile" href="upcoming.html" style="--c:var(--blue)">
+            <span class="tile-name">Upcoming</span>
+            <span class="tile-desc">See every charge coming up in the next 14, 30 or 60 days on one timeline, with overdue bills flagged in red.</span>
+            <span class="tile-go">Open Upcoming <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="suggestions.html" style="--c:var(--green)">
+            <span class="tile-name">Suggestions</span>
+            <span class="tile-desc">Ways to save: student pricing, cheaper iCloud plans, overlapping or unused subscriptions, and bill reminders.</span>
+            <span class="tile-go">Open Suggestions <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="data.html" style="--c:var(--red)">
+            <span class="tile-name">Your data</span>
+            <span class="tile-desc">Where your information is kept, plus backup, import, sample data and a way to delete everything.</span>
+            <span class="tile-go">Open Your data <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

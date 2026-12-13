@@ -2,6 +2,84 @@
   // ---------- helpers ----------
   const KEY = 'billtrack.v1';
   const $ = s => document.querySelector(s);
+  // Dialogs and the undo toast are shared by every page.
+  document.body.insertAdjacentHTML('beforeend', `
+  <dialog id="itemDlg" aria-labelledby="itemTitle">
+    <form id="itemForm" method="dialog">
+      <h2 id="itemTitle">Add subscription</h2>
+      <fieldset class="kind">
+        <legend class="sr">Type</legend>
+        <label><input type="radio" name="kind" value="sub"> Subscription</label>
+        <label><input type="radio" name="kind" value="bill"> Bill</label>
+      </fieldset>
+      <div class="grid">
+        <label class="wide">Start from a common one
+          <select id="preset"></select>
+        </label>
+        <label class="wide">Name
+          <input name="name" required maxlength="80" autocomplete="off">
+        </label>
+        <label>Amount ($)
+          <input name="amount" type="number" min="0" step="0.01" required inputmode="decimal">
+        </label>
+        <label>How often
+          <select name="cycle"></select>
+        </label>
+        <label><span id="nextLabel">Next charge</span>
+          <input name="next" type="date" required>
+        </label>
+        <label>Category
+          <select name="category"></select>
+        </label>
+        <label class="wide">Account or cancellation page (optional)
+          <input name="url" type="url" placeholder="https://">
+        </label>
+        <label class="wide">Notes (optional)
+          <input name="notes" maxlength="160">
+        </label>
+      </div>
+      <details id="extra">
+        <summary>Details for better suggestions</summary>
+        <div class="grid">
+          <label>Last time I used it
+            <input name="lastUsed" type="date">
+          </label>
+          <label class="chk"><input name="student" type="checkbox"> Already a student plan</label>
+          <label>Storage used (GB)
+            <input name="usedGB" type="number" min="0" step="1">
+          </label>
+          <label>Plan size (GB)
+            <input name="planGB" type="number" min="0" step="1">
+          </label>
+        </div>
+      </details>
+      <p id="formErr" class="err" role="alert"></p>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-act="close">Close</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cancelDlg" aria-labelledby="cancelTitle">
+    <form id="cancelForm" method="dialog">
+      <h2 id="cancelTitle">Cancel subscription</h2>
+      <p id="cancelInfo"></p>
+      <fieldset class="opts">
+        <legend>When should it stop?</legend>
+        <label><input type="radio" name="when" value="end" checked> <span id="cancelEndLabel">At the end of this billing period</span></label>
+        <label><input type="radio" name="when" value="now"> Right away</label>
+      </fieldset>
+      <div class="provider" id="cancelProvider"></div>
+      <div class="row end">
+        <button type="button" class="btn ghost" data-act="close">Keep it</button>
+        <button type="submit" class="btn danger-solid">Cancel subscription</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden><span id="toastMsg"></span><button id="undo" class="link">Undo</button></div>
+`);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const pad = n => String(n).padStart(2, '0');
@@ -237,21 +315,66 @@
     const list = recs();
     const yearly = savingsTotal(list);
 
-    $('#headline').textContent = S.items.length ? `${money(due30)} due in the next 30 days` : 'Start tracking your bills';
-    $('#subline').textContent = S.items.length
-      ? [overdue.length ? `${overdue.length} bill${overdue.length > 1 ? 's' : ''} overdue` : 'Nothing overdue', `${active.length} subscription${active.length === 1 ? '' : 's'} costing ${money(subMo)} a month`].join(' · ')
-      : 'Add your subscriptions and bills, like iCloud storage, tuition or a parking ticket, to see what is coming up and where you could save.';
-    $('#sampleNote').hidden = !S.sample;
+    const page = document.body.dataset.page;
+    const openBills = S.items.filter(i => i.kind === 'bill' && i.status === 'due');
+    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const statList = (sel, stats) => { const el = $(sel); if (el) el.innerHTML = stats.map(s => `<div class="${s.c || ''}"><dt>${s.l}</dt><dd>${s.v}</dd>${s.d ? `<small>${esc(s.d)}</small>` : ''}</div>`).join(''); };
 
-    const stats = [
-      { l: 'Due in 30 days', v: money(due30), c: '' },
+    if ($('#headline')) {
+      $('#headline').textContent = S.items.length ? `${money(due30)} due in the next 30 days` : 'Nothing tracked yet';
+      $('#subline').textContent = S.items.length
+        ? [overdue.length ? `${plural(overdue.length, 'bill')} overdue` : 'Nothing overdue', `${plural(active.length, 'subscription')} costing ${money(subMo)} a month`].join(' · ')
+        : 'Add a bill or subscription to see your totals here, or load sample data on the Your data page.';
+    }
+    if ($('#sampleNote')) $('#sampleNote').hidden = !S.sample;
+    statList('#stats', [
+      { l: 'Due in 30 days', v: money(due30) },
       { l: 'Overdue', v: money(overAmt), c: overAmt ? 'over' : '' },
-      { l: 'Subscriptions per month', v: money(subMo), c: '' },
+      { l: 'Subscriptions per month', v: money(subMo) },
       { l: 'Possible savings per year', v: money(yearly), c: yearly ? 'good' : '' }
-    ];
-    $('#stats').innerHTML = stats.map(s => `<div class="${s.c}"><dt>${s.l}</dt><dd>${s.v}</dd></div>`).join('');
+    ]);
+
+    // home page category summaries
+    const sum = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+    sum('#sum-upcoming', next30.length ? `Now: ${plural(next30.length, 'charge')} in the next 30 days${overdue.length ? `, ${overdue.length} overdue` : ''}.` : 'Now: nothing due in the next 30 days.');
+    sum('#sum-bills', S.items.length ? `Now: ${plural(active.length, 'active subscription')} and ${plural(openBills.length, 'unpaid bill')}.` : 'Now: nothing added yet.');
+    sum('#sum-suggestions', list.length ? `Now: ${plural(list.length, 'idea')}${yearly ? `, save up to ${money(yearly)} a year` : ''}.` : 'Now: no suggestions yet.');
+
+    // stats at the top of each category page
+    if (page === 'upcoming') {
+      const next7 = upcoming(7).filter(o => !o.over);
+      const big = next30.filter(o => !o.over).sort((a, b) => b.it.amount - a.it.amount)[0];
+      statList('#pageStats', [
+        { l: 'Due in 7 days', v: money(next7.reduce((s, o) => s + o.it.amount, 0)) },
+        { l: 'Due in 30 days', v: money(due30) },
+        { l: 'Overdue', v: money(overAmt), c: overAmt ? 'over' : '' },
+        { l: 'Biggest in 30 days', v: big ? money(big.it.amount) : '—', d: big ? big.it.name : '' }
+      ]);
+    } else if (page === 'bills') {
+      statList('#pageStats', [
+        { l: 'Active subscriptions', v: active.length },
+        { l: 'Subscriptions per month', v: money(subMo) },
+        { l: 'Unpaid bills', v: openBills.length },
+        { l: 'Unpaid total', v: money(openBills.reduce((s, i) => s + i.amount, 0)), c: overAmt ? 'over' : '' }
+      ]);
+    } else if (page === 'suggestions') {
+      statList('#pageStats', [
+        { l: 'Ideas', v: list.length },
+        { l: 'Need attention', v: list.filter(r => r.cls === 'alert').length, c: list.some(r => r.cls === 'alert') ? 'over' : '' },
+        { l: 'Possible savings per year', v: money(yearly), c: yearly ? 'good' : '' },
+        { l: 'Per month', v: money(yearly / 12), c: yearly ? 'good' : '' }
+      ]);
+    } else if (page === 'data') {
+      statList('#pageStats', [
+        { l: 'Items tracked', v: S.items.length },
+        { l: 'Subscriptions', v: S.items.filter(i => i.kind === 'sub').length },
+        { l: 'Bills', v: S.items.filter(i => i.kind === 'bill').length },
+        { l: 'Payments recorded', v: S.items.reduce((s, i) => s + i.history.length, 0) }
+      ]);
+    }
 
     // metro line
+    if ($('#line')) {
     document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.range === range)));
     const occ = upcoming(range);
     $('#line').innerHTML = occ.length ? occ.map((o, i) => {
@@ -265,8 +388,10 @@
         <div class="amt">${money(o.it.amount)}</div></li>`;
     }).join('') : `<li class="empty">Nothing due in the next ${range} days.</li>`;
     if (!$('#lineKey')) $('#line').insertAdjacentHTML('afterend', '<ul class="key" id="lineKey"><li style="--c:var(--blue)">Subscription</li><li style="--c:var(--amber)">Bill</li><li style="--c:var(--red)">Overdue</li></ul>');
+    }
 
     // suggestions
+    if ($('#recs')) {
     $('#saveTotal').textContent = yearly ? `Save up to ${money(yearly)} a year` : '';
     $('#recs').innerHTML = list.length ? list.map(r => `<article class="rec ${r.cls}">
         <span class="ring" aria-hidden="true"></span>
@@ -274,19 +399,7 @@
         ${r.act ? `<div class="row"><button class="btn sm ghost" data-act="${r.act.act}" data-id="${esc(r.act.id)}"${r.act.patch ? ` data-patch="${esc(JSON.stringify(r.act.patch))}"` : ''}>${esc(r.act.label)}</button></div>` : ''}
       </article>`).join('') + '<p class="fine">Student prices are approximate US prices. Check the provider\'s site, and change your plan there too: buttons here only update this tracker.</p>'
       : '<p class="empty">No suggestions right now. Add “last used” dates and storage use to your subscriptions for more.</p>';
-
-    // home page tile summaries
-    const openBills = S.items.filter(i => i.kind === 'bill' && i.status === 'due');
-    const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-    $('#sum-upcoming').textContent = next30.length
-      ? `${plural(next30.length, 'charge')} in the next 30 days${overdue.length ? `, ${overdue.length} overdue` : ''}.`
-      : 'Nothing due in the next 30 days.';
-    $('#sum-bills').textContent = S.items.length
-      ? `${plural(active.length, 'active subscription')} and ${plural(openBills.length, 'unpaid bill')}.`
-      : 'Add your first subscription or bill.';
-    $('#sum-suggestions').textContent = list.length
-      ? `${plural(list.length, 'idea')}${yearly ? `, save up to ${money(yearly)} a year` : ''}.`
-      : 'No suggestions right now.';
+    }
 
     renderTab();
   };
@@ -303,6 +416,7 @@
   const td = (label, html, cls = '') => `<td data-l="${label}"${cls ? ` class="${cls}"` : ''}>${html}</td>`;
 
   const renderTab = () => {
+    if (!$('#tabBody')) return;
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
     $('#show').disabled = tab === 'hist';
     const t = today();
@@ -551,29 +665,16 @@
     }
   });
 
-  ['input', 'change'].forEach(ev => { $('#q').addEventListener(ev, renderTab); });
-  $('#show').addEventListener('change', renderTab);
+  if ($('#q')) {
+    ['input', 'change'].forEach(ev => { $('#q').addEventListener(ev, renderTab); });
+    $('#show').addEventListener('change', renderTab);
+  }
 
-  // ---------- pages ----------
-  const VIEWS = { home: 'Student billing tracker', upcoming: 'Upcoming charges', bills: 'Subscriptions & bills', suggestions: 'Suggestions', data: 'Your data' };
-  const OLD = { upcoming: 'upcoming', tracker: 'bills', ideas: 'suggestions', data: 'data' };
-  let shown = null;
-  const route = () => {
-    const h = location.hash.replace(/^#\/?/, '');
-    const name = VIEWS[h] ? h : OLD[h] || 'home';
-    document.querySelectorAll('[data-view]').forEach(v => { v.hidden = v.dataset.view !== name; });
-    document.querySelectorAll('[data-nav]').forEach(a => {
-      if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-    document.title = name === 'home' ? VIEWS.home : `${VIEWS[name]} · ${VIEWS.home}`;
-    if (shown !== null && shown !== name) {
-      window.scrollTo(0, 0);
-      const h1 = document.querySelector(`[data-view="${name}"] h1`);
-      if (h1) h1.focus({ preventScroll: true });
-    }
-    shown = name;
-  };
-  window.addEventListener('hashchange', route);
+  // ---------- old links ----------
+  // Links from the earlier one-page version, like index.html#tracker or #/bills, go to the new pages.
+  const OLD = { upcoming: 'upcoming.html', tracker: 'bills.html', bills: 'bills.html', ideas: 'suggestions.html', suggestions: 'suggestions.html', data: 'data.html' };
+  const oldHash = location.hash.replace(/^#\/?/, '');
+  if (document.body.dataset.page === 'home' && OLD[oldHash]) location.replace(OLD[oldHash]);
 
   // ---------- start ----------
   $('#year').textContent = new Date().getFullYear();
@@ -581,5 +682,4 @@
   rollForward();
   save();
   render();
-  route();
 }

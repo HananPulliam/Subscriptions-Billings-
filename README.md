@@ -2,7 +2,9 @@
 
 A student billing tracker that runs in the browser. Open `index.html`, or turn on GitHub Pages for `main`.
 
-The home page shows your key figures and a tile for each category. Click a tile (or use the top menu) to open that category on its own page. Each page has its own link, like `#/upcoming`, `#/bills`, `#/suggestions` and `#/data`, so you can bookmark it.
+The site has a home page (`index.html`) and one page per category, each with its own details and tips:
+
+- `upcoming.html`, `bills.html`, `suggestions.html` and `data.html`
 
 - **Upcoming charges:** a timeline of what's due in the next 14, 30 or 60 days, with overdue bills flagged.
 - **Subscriptions:** track iCloud+, Spotify, Netflix and the like. You can cancel one here, either right away or at the end of the billing period, and get a link to the provider's own cancellation page.
