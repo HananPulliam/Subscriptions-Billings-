@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suggestions · Student billing tracker</title>
+  <meta name="description" content="Ways to save on subscriptions and avoid late fees.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="suggestions">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a href="index.html" class="brand"><span class="roundel" aria-hidden="true"></span>Student billing tracker</a>
+    <nav aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="upcoming.html">Upcoming</a>
+      <a href="bills.html">Subscriptions &amp; bills</a>
+      <a href="trends.html">Spending trends</a>
+      <a href="suggestions.html" aria-current="page">Suggestions</a>
+      <a href="data.html">Your data</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="band page-head" style="--c:var(--green)">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Suggestions</span></nav>
+      <p class="eyebrow">Category</p>
+      <h1>Suggestions</h1>
+      <p class="lead">Ideas to save money and avoid late fees, based on what you track. Red ideas need attention now, green ideas save money, and amber ones are tips.</p>
+      <dl class="stats strip" id="pageStats"></dl>
+    </section>
+
+    <section id="ideas" class="band narrow" aria-labelledby="recTitle">
+      <div class="panel-head">
+        <h2 id="recTitle">Your ideas</h2>
+        <span id="saveTotal" class="save"></span>
+      </div>
+      <div id="recs" class="recs"></div>
+    </section>
+
+    <section class="band about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">Getting better suggestions</h2>
+      <ul class="info">
+          <li><h3>Add when you last used it</h3><p>Edit a subscription and open "Details for better suggestions". A service you have not used in 30 days is flagged.</p></li>
+          <li><h3>Add your iCloud storage use</h3><p>Enter the storage you use and your plan size, and you will see whether a smaller plan fits.</p></li>
+          <li><h3>Check the student price</h3><p>Many music and video services have student plans. Prices shown are approximate US prices; confirm on the provider's site.</p></li>
+      </ul>
+    </section>
+
+    <section class="band more" aria-labelledby="moreTitle">
+      <h2 id="moreTitle">Other categories</h2>
+      <ul class="tiles">
+          <li><a class="tile" href="upcoming.html" style="--c:var(--blue)">
+            <span class="tile-name">Upcoming</span>
+            <span class="tile-desc">See every charge coming up in the next 14, 30 or 60 days on one timeline, with overdue bills flagged in red.</span>
+            <span class="tile-go">Open Upcoming <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="bills.html" style="--c:var(--amber)">
+            <span class="tile-name">Subscriptions &amp; bills</span>
+            <span class="tile-desc">Your full list of subscriptions and bills. Add, edit, cancel, mark paid and look back at payment history.</span>
+            <span class="tile-go">Open Subscriptions &amp; bills <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="trends.html" style="--c:var(--violet)">
+            <span class="tile-name">Spending trends</span>
+            <span class="tile-desc">How much you spent over the last 14 days, 30 days or year, how it changed, and which categories it went to.</span>
+            <span class="tile-go">Open Spending trends <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="data.html" style="--c:var(--red)">
+            <span class="tile-name">Your data</span>
+            <span class="tile-desc">Where your information is kept, plus backup, import, sample data and a way to delete everything.</span>
+            <span class="tile-go">Open Your data <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

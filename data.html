@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your data · Student billing tracker</title>
+  <meta name="description" content="Back up, import or delete your billing tracker data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="data">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a href="index.html" class="brand"><span class="roundel" aria-hidden="true"></span>Student billing tracker</a>
+    <nav aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="upcoming.html">Upcoming</a>
+      <a href="bills.html">Subscriptions &amp; bills</a>
+      <a href="trends.html">Spending trends</a>
+      <a href="suggestions.html">Suggestions</a>
+      <a href="data.html" aria-current="page">Your data</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="band page-head" style="--c:var(--red)">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Your data</span></nav>
+      <p class="eyebrow">Category</p>
+      <h1>Your data</h1>
+      <p class="lead">Everything you enter is saved in this browser on this device. Nothing is sent to a server, and nobody else can see it.</p>
+      <dl class="stats strip" id="pageStats"></dl>
+    </section>
+
+    <section id="data" class="band data" aria-labelledby="ioTitle">
+      <h2 id="ioTitle">Backup and import</h2>
+      <p>Copy a backup to move your list to another device or browser, then paste it there and press Import.</p>
+      <label for="io">Backup</label>
+      <textarea id="io" rows="5" spellcheck="false" placeholder="Paste a backup here, then press Import"></textarea>
+      <div class="row">
+        <button class="btn ghost" data-act="copy">Copy backup</button>
+        <button class="btn ghost" data-act="import">Import</button>
+        <button class="btn ghost" data-act="sample">Load sample data</button>
+        <button class="btn ghost danger" data-act="clear">Delete everything</button>
+      </div>
+      <p id="ioMsg" class="note" role="status"></p>
+    </section>
+
+    <section class="band about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">Good to know</h2>
+      <ul class="info">
+          <li><h3>Saved in this browser only</h3><p>Clearing your browser data or using private browsing removes it. Copy a backup now and then to keep it safe.</p></li>
+          <li><h3>Trying it out</h3><p>Load sample data to see how every page looks, then delete everything when you are ready to add your own.</p></li>
+          <li><h3>Moving devices</h3><p>A backup is plain text. Email it to yourself or save it in a note, then import it on the other device.</p></li>
+      </ul>
+    </section>
+
+    <section class="band more" aria-labelledby="moreTitle">
+      <h2 id="moreTitle">Other categories</h2>
+      <ul class="tiles">
+          <li><a class="tile" href="upcoming.html" style="--c:var(--blue)">
+            <span class="tile-name">Upcoming</span>
+            <span class="tile-desc">See every charge coming up in the next 14, 30 or 60 days on one timeline, with overdue bills flagged in red.</span>
+            <span class="tile-go">Open Upcoming <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="bills.html" style="--c:var(--amber)">
+            <span class="tile-name">Subscriptions &amp; bills</span>
+            <span class="tile-desc">Your full list of subscriptions and bills. Add, edit, cancel, mark paid and look back at payment history.</span>
+            <span class="tile-go">Open Subscriptions &amp; bills <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="trends.html" style="--c:var(--violet)">
+            <span class="tile-name">Spending trends</span>
+            <span class="tile-desc">How much you spent over the last 14 days, 30 days or year, how it changed, and which categories it went to.</span>
+            <span class="tile-go">Open Spending trends <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="suggestions.html" style="--c:var(--green)">
+            <span class="tile-name">Suggestions</span>
+            <span class="tile-desc">Ways to save: student pricing, cheaper iCloud plans, overlapping or unused subscriptions, and bill reminders.</span>
+            <span class="tile-go">Open Suggestions <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

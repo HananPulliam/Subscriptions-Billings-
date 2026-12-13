@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spending trends · Student billing tracker</title>
+  <meta name="description" content="How much you spent over the last 14 days, 30 days and year, by category.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="trends">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a href="index.html" class="brand"><span class="roundel" aria-hidden="true"></span>Student billing tracker</a>
+    <nav aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="upcoming.html">Upcoming</a>
+      <a href="bills.html">Subscriptions &amp; bills</a>
+      <a href="trends.html" aria-current="page">Spending trends</a>
+      <a href="suggestions.html">Suggestions</a>
+      <a href="data.html">Your data</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="band page-head" style="--c:var(--violet)">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Spending trends</span></nav>
+      <p class="eyebrow">Category</p>
+      <h1>Spending trends</h1>
+      <p class="lead">What you actually paid, added up from the bills you marked paid and the subscription charges that went through. Pick a time range to see the total, how it compares with the period before, and where the money went.</p>
+      <dl class="stats strip" id="pageStats"></dl>
+    </section>
+
+    <section id="trends" class="band narrow" aria-labelledby="trendTitle">
+      <div class="panel-head">
+        <h2 id="trendTitle">Spending over time</h2>
+        <div class="seg" role="group" aria-label="Time range">
+          <button data-trend="14">14 days</button>
+          <button data-trend="30">30 days</button>
+          <button data-trend="365">1 year</button>
+        </div>
+      </div>
+      <p id="trendSummary" class="trend-sum"></p>
+      <div id="trendChart" class="chart"></div>
+      <h3 class="sub-title">Where it went</h3>
+      <div id="trendCats"></div>
+      <details class="tbl-view">
+        <summary>Show as a table</summary>
+        <div id="trendTable"></div>
+      </details>
+    </section>
+
+    <section class="band about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle">Reading your trends</h2>
+      <ul class="info">
+          <li><h3>What counts as spending</h3><p>Bills you mark paid on the day you mark them, and subscription charges on their renewal date. Upcoming charges you haven't paid yet aren't included.</p></li>
+          <li><h3>Comparing periods</h3><p>Each range is compared with the same length of time just before it, so 30 days is compared with the 30 days before that.</p></li>
+          <li><h3>Big one-off bills</h3><p>Tuition and meal plans make some months spike. Look at the year view and the category list to see your usual monthly spending without them.</p></li>
+      </ul>
+    </section>
+
+    <section class="band more" aria-labelledby="moreTitle">
+      <h2 id="moreTitle">Other categories</h2>
+      <ul class="tiles">
+          <li><a class="tile" href="upcoming.html" style="--c:var(--blue)">
+            <span class="tile-name">Upcoming</span>
+            <span class="tile-desc">See every charge coming up in the next 14, 30 or 60 days on one timeline, with overdue bills flagged in red.</span>
+            <span class="tile-go">Open Upcoming <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="bills.html" style="--c:var(--amber)">
+            <span class="tile-name">Subscriptions &amp; bills</span>
+            <span class="tile-desc">Your full list of subscriptions and bills. Add, edit, cancel, mark paid and look back at payment history.</span>
+            <span class="tile-go">Open Subscriptions &amp; bills <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="suggestions.html" style="--c:var(--green)">
+            <span class="tile-name">Suggestions</span>
+            <span class="tile-desc">Ways to save: student pricing, cheaper iCloud plans, overlapping or unused subscriptions, and bill reminders.</span>
+            <span class="tile-go">Open Suggestions <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+          <li><a class="tile" href="data.html" style="--c:var(--red)">
+            <span class="tile-name">Your data</span>
+            <span class="tile-desc">Where your information is kept, plus backup, import, sample data and a way to delete everything.</span>
+            <span class="tile-go">Open Your data <span aria-hidden="true">&rarr;</span></span>
+          </a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year">2026</span> <strong>Hanan Pulliam</strong>. All rights reserved.
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
