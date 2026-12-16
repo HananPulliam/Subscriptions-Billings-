@@ -1,0 +1,11 @@
+{
+  // Serves the site's HTML, CSS and JS as static files on Cloudflare.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "subscriptions-billings",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  },
+  // Needed for the pull-request previews Cloudflare builds with `wrangler preview`.
+  "previews": {}
+}
